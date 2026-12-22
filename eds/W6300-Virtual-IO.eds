@@ -1,0 +1,50 @@
+[File]
+    DescText = "W6300 virtual I/O laboratory adapter";
+    CreateDate = 12-20-2026;
+    CreateTime = 00:00:00;
+    ModDate = 12-20-2026;
+    ModTime = 00:00:00;
+    Revision = 1.0;
+
+[Device]
+    VendCode = 65535;
+    VendName = "Lab placeholder";
+    ProdType = 12;
+    ProdTypeStr = "Communications Adapter";
+    ProdCode = 2;
+    MajRev = 1;
+    MinRev = 0;
+    ProdName = "W6300 Virtual IO";
+    Catalog = "W6300-VIO";
+
+[Device Classification]
+    Class1 = EtherNetIP;
+
+[Params]
+    Param1 = 0,,,0x0000,0xD1,1,"Input byte","","Echo, counter, temperature, uptime",,,0,,,,,,,,,;
+    Param2 = 0,,,0x0000,0xD1,1,"Output byte","","Loopback data",,,0,,,,,,,,,;
+    Param3 = 0,,,0x0000,0xC8,4,"RPI","us","Use multiples of 10000",10000,1000000,20000,,,,,,,,,;
+
+[Assembly]
+    Object_Name = "Assembly Object";
+    Object_Class_Code = 0x04;
+    Number_Of_Static_Instances = 5;
+    Assem100 = "Input","",16,0x0000,,,
+        8,Param1,8,Param1,8,Param1,8,Param1,8,Param1,8,Param1,8,Param1,8,Param1,8,Param1,8,Param1,8,Param1,8,Param1,8,Param1,8,Param1,8,Param1,8,Param1;
+    Assem150 = "Output","",8,0x0001,,,
+        8,Param2,8,Param2,8,Param2,8,Param2,8,Param2,8,Param2,8,Param2,8,Param2;
+    $ Configuration instance 151 has no data. Heartbeats 152 and 153 are empty.
+
+[Connection Manager]
+    Object_Name = "Connection Manager Object";
+    Object_Class_Code = 0x06;
+    Revision = 1;
+    Connection1 = 0x84010002,0x44640405,
+        Param3,8,Assem150,Param3,16,Assem100,,,0,,
+        "Exclusive Owner","","20 04 24 97 2C 96 2C 64";
+    Connection2 = 0x02010002,0x44640305,
+        Param3,0,,Param3,16,Assem100,,,0,,
+        "Input Only","","20 04 24 97 2C 98 2C 64";
+    Connection3 = 0x01010002,0x44240305,
+        Param3,0,,Param3,16,Assem100,,,0,,
+        "Listen Only","","20 04 24 97 2C 99 2C 64";

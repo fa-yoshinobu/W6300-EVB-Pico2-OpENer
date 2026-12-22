@@ -1,0 +1,15 @@
+manifest:
+  remotes:
+    - name: zephyrproject
+      url-base: https://github.com/zephyrproject-rtos
+  projects:
+    - name: zephyr
+      remote: zephyrproject
+      revision: v4.5.1
+      import:
+        name-allowlist:
+          - hal_rpi_pico
+          - cmsis
+          - cmsis_6
+  self:
+    path: W6300-EVB-Pico2-OpENer

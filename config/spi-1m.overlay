@@ -1,0 +1,3 @@
+&ethernet {
+    spi-max-frequency = <1000000>;
+};

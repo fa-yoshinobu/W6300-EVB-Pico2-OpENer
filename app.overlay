@@ -1,0 +1,22 @@
+/ {
+    chosen {
+        zephyr,entropy = &rng;
+        zephyr,console = &cdc_acm_uart0;
+    };
+};
+
+&zephyr_udc0 {
+    cdc_acm_uart0: cdc_acm_uart0 {
+        compatible = "zephyr,cdc-acm-uart";
+        hw-flow-control; // Wait for buffer space instead of dropping text.
+        label = "W6300 OpENer";
+    };
+
+    cdc_acm_uart1: cdc_acm_uart1 {
+        compatible = "zephyr,cdc-acm-uart";
+        hw-flow-control; // Wait for buffer space instead of dropping text.
+        label = "W6300 OpENer I/O";
+    };
+};
+
+&rng { status = "okay"; };

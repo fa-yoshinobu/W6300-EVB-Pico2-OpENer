@@ -1,0 +1,43 @@
+#include <zephyr/dt-bindings/pinctrl/rpi-pico-rp2350a-pinctrl.h>
+#include <zephyr/dt-bindings/clock/rpi_pico_rp2350_clock.h>
+
+/delete-node/ &ethernet;
+
+&spi_w6300 {
+    status = "disabled";
+};
+
+&pinctrl {
+    w6300_pio_pins: w6300_pio_pins {
+        group1 {
+            pinmux = <PIO0_P17 PIO0_P18 PIO0_P19 PIO0_P20 PIO0_P21>;
+            input-enable;
+        };
+    };
+};
+
+&pio0 {
+    status = "okay";
+
+    w6300_pio_spi {
+        compatible = "project,w6300-pio-spi";
+        clocks = <&clocks RPI_PICO_CLKID_CLK_SYS>;
+        #address-cells = <1>;
+        #size-cells = <0>;
+        cs-gpios = <&gpio0 16 GPIO_ACTIVE_LOW>;
+        clock-gpios = <&gpio0 17 GPIO_ACTIVE_HIGH>;
+        data-gpios = <&gpio0 18 GPIO_ACTIVE_HIGH>, <&gpio0 19 GPIO_ACTIVE_HIGH>,
+                     <&gpio0 20 GPIO_ACTIVE_HIGH>, <&gpio0 21 GPIO_ACTIVE_HIGH>;
+        pinctrl-0 = <&w6300_pio_pins>;
+        pinctrl-names = "default";
+
+        ethernet: w6300@0 {
+            compatible = "wiznet,w6300";
+            reg = <0>;
+            spi-max-frequency = <2000000>;
+            int-gpios = <&gpio0 15 (GPIO_ACTIVE_LOW | GPIO_PULL_UP)>;
+            reset-gpios = <&gpio0 22 GPIO_ACTIVE_LOW>;
+            zephyr,random-mac-address;
+        };
+    };
+};

@@ -1,0 +1,55 @@
+mainmenu "W6300 EtherNet/IP adapter"
+
+source "Kconfig.zephyr"
+
+config ADAPTER_DHCP
+    bool "Use DHCP"
+    default y
+    select NET_DHCPV4
+
+config ADAPTER_ADDRESS
+    string "Static IPv4 address"
+    default "192.168.10.51"
+    depends on !ADAPTER_DHCP
+
+config ADAPTER_MASK
+    string "Static IPv4 mask"
+    default "255.255.255.0"
+    depends on !ADAPTER_DHCP
+
+config ADAPTER_GATEWAY
+    string "Static IPv4 gateway"
+    default "192.168.10.1"
+    depends on !ADAPTER_DHCP
+
+config ADAPTER_NETWORK_ONLY
+    bool "Run Ethernet diagnostics without OpENer"
+    default n
+
+config W6300_PIO
+    bool
+    default y if DT_HAS_PROJECT_W6300_PIO_SPI_ENABLED
+    depends on PIO_RPI_PICO
+
+choice W6300_PIO_MODE
+    prompt "W6300 PIO SPI transfer mode"
+    depends on W6300_PIO
+    default W6300_PIO_SINGLE
+
+config W6300_PIO_SINGLE
+    bool "Single (1-1-1)"
+
+config W6300_PIO_DUAL
+    bool "Dual (1-2-2)"
+
+config W6300_PIO_QUAD
+    bool "Quad (1-4-4)"
+
+endchoice
+
+config OPENER_IO_TICK_1MS
+    bool "Use a 1 ms OpENer I/O timer (experimental)"
+    default n
+    help
+      Select a 1 ms scheduler tick to allow shorter RPI requests.
+      The default scheduler tick is 10 ms. Actual timing depends on hardware and load.

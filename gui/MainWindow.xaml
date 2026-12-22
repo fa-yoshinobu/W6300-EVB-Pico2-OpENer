@@ -1,0 +1,154 @@
+<Window x:Class="MainWindow"
+        xmlns="http://schemas.microsoft.com/winfx/2006/xaml/presentation"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:local="clr-namespace:"
+        Title="EtherNet/IP 仮想 I/O" Width="1040" Height="850" MinWidth="960" MinHeight="480"
+        WindowStartupLocation="CenterScreen" Background="#F3F5F7" Foreground="{StaticResource Ink}"
+        FontFamily="Yu Gothic UI" FontSize="14" UseLayoutRounding="True">
+    <DockPanel>
+        <Border DockPanel.Dock="Top" Background="White" BorderBrush="{StaticResource Line}" BorderThickness="0,0,0,1" Padding="20,12">
+            <DockPanel>
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+                    <ComboBox x:Name="Ports" Width="100" VerticalContentAlignment="Center" DropDownOpened="PortsOpened"
+                              AutomationProperties.Name="COMポート"/>
+                    <Button x:Name="ConnectButton" Content="接続" Style="{StaticResource Primary}" Margin="8,0,0,0" MinWidth="80" Click="ConnectClick"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                    <TextBlock Text="EtherNet/IP 仮想 I/O" FontSize="20" FontWeight="SemiBold" Margin="0,0,12,0" VerticalAlignment="Center"/>
+                    <TextBlock x:Name="BoardText" Foreground="{StaticResource Accent}" FontWeight="SemiBold" Margin="0,0,24,0" VerticalAlignment="Center"/>
+                    <Ellipse x:Name="UsbLamp" Width="10" Height="10" Fill="#AEB8C2"/>
+                    <TextBlock x:Name="UsbText" Text="USB 未接続" Margin="6,0,20,0" VerticalAlignment="Center"/>
+                    <Ellipse x:Name="PlcLamp" Width="10" Height="10" Fill="#AEB8C2"/>
+                    <TextBlock x:Name="PlcText" Text="PLC ―" Margin="6,0,0,0" VerticalAlignment="Center"/>
+                </StackPanel>
+            </DockPanel>
+        </Border>
+
+        <Border DockPanel.Dock="Bottom" Padding="20,0,20,10">
+            <TextBlock x:Name="Message" Style="{StaticResource Note}" Text="ボードを USB でつなぐと自動で接続します。ESP32-P4-ETH は初回だけ COM ポートを選んで「接続」を押してください"
+                       AutomationProperties.LiveSetting="Polite"/>
+        </Border>
+
+        <TabControl x:Name="Panels" Margin="20,12,20,10" IsEnabled="False" Opacity="0.5" Background="Transparent" BorderThickness="0">
+            <TabItem Header="I/O" Padding="18,6">
+        <ScrollViewer VerticalScrollBarVisibility="Auto">
+            <Grid Margin="0,12,0,0">
+                <Grid.ColumnDefinitions>
+                    <ColumnDefinition Width="*"/>
+                    <ColumnDefinition Width="16"/>
+                    <ColumnDefinition Width="400"/>
+                </Grid.ColumnDefinitions>
+
+                <Border Style="{StaticResource Card}">
+                    <StackPanel>
+                        <DockPanel>
+                            <Button DockPanel.Dock="Right" x:Name="ReleaseAll" Content="すべて自動に戻す" Click="ReleaseAllClick" VerticalAlignment="Center"/>
+                            <StackPanel>
+                                <TextBlock Text="入力  ボード → PLC" Style="{StaticResource CardTitle}"/>
+                                <TextBlock Text="ランプを押すか HEX を書き換えると、その値で固定します" Style="{StaticResource Note}"/>
+                            </StackPanel>
+                        </DockPanel>
+                        <ItemsControl x:Name="InputGroups" Focusable="False">
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate>
+                                    <StackPanel Margin="0,10,0,0">
+                                        <DockPanel Margin="0,0,0,2">
+                                            <TextBlock Text="{Binding Title}" FontWeight="SemiBold"/>
+                                            <TextBlock Text="{Binding Detail}" Margin="12,0,0,0" Foreground="{StaticResource Accent}" FontWeight="SemiBold"/>
+                                        </DockPanel>
+                                        <ItemsControl ItemsSource="{Binding Rows}" Focusable="False">
+                                            <ItemsControl.ItemTemplate>
+                                                <DataTemplate>
+                                                    <Border x:Name="Row" CornerRadius="4" Padding="6,1">
+                                                        <DockPanel>
+                                                            <TextBlock Text="{Binding Index}" Width="28" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                                                            <Button DockPanel.Dock="Right" Style="{StaticResource ModeButton}" Click="ModeClick"
+                                                                    AutomationProperties.Name="{Binding ModeName}"/>
+                                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Width="44" Margin="0,0,14,0" TextAlignment="Right"
+                                                                       Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                                                            <TextBox DockPanel.Dock="Right" Text="{Binding Hex, Mode=OneWay}" Width="42" MaxLength="2" TextAlignment="Center"
+                                                                     FontFamily="Consolas" CharacterCasing="Upper" VerticalAlignment="Center" Padding="0,2"
+                                                                     BorderBrush="#B8C2CC" AutomationProperties.Name="{Binding HexName}"
+                                                                     GotKeyboardFocus="HexFocused" LostKeyboardFocus="HexLeft" KeyDown="HexKey"/>
+                                                            <ItemsControl ItemsSource="{Binding Bits}" Focusable="False">
+                                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                                <ItemsControl.ItemTemplate><DataTemplate><Button Style="{StaticResource Lamp}" Click="BitClick"/></DataTemplate></ItemsControl.ItemTemplate>
+                                                            </ItemsControl>
+                                                        </DockPanel>
+                                                    </Border>
+                                                    <DataTemplate.Triggers>
+                                                        <DataTrigger Binding="{Binding Forced}" Value="True">
+                                                            <Setter TargetName="Row" Property="Background" Value="{StaticResource FixedBack}"/>
+                                                        </DataTrigger>
+                                                    </DataTemplate.Triggers>
+                                                </DataTemplate>
+                                            </ItemsControl.ItemTemplate>
+                                        </ItemsControl>
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </StackPanel>
+                </Border>
+
+                <StackPanel Grid.Column="2">
+                    <Border Style="{StaticResource Card}">
+                        <StackPanel>
+                            <TextBlock Text="出力  PLC → ボード" Style="{StaticResource CardTitle}"/>
+                            <TextBlock x:Name="OutputNote" Text="PLC が書いた値です(表示のみ)" Style="{StaticResource Note}" Margin="0,0,0,8"/>
+                            <ItemsControl x:Name="Outputs" Focusable="False">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate>
+                                        <DockPanel Margin="6,1">
+                                            <TextBlock Text="{Binding Index}" Width="24" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Value}" Width="36" TextAlignment="Right" Foreground="{StaticResource Muted}" VerticalAlignment="Center"/>
+                                            <TextBlock DockPanel.Dock="Right" Text="{Binding Hex}" Width="36" TextAlignment="Center" FontFamily="Consolas" VerticalAlignment="Center"/>
+                                            <ItemsControl ItemsSource="{Binding Bits}" Focusable="False" IsHitTestVisible="False">
+                                                <ItemsControl.ItemsPanel><ItemsPanelTemplate><StackPanel Orientation="Horizontal"/></ItemsPanelTemplate></ItemsControl.ItemsPanel>
+                                                <ItemsControl.ItemTemplate><DataTemplate><Button Style="{StaticResource Lamp}" Focusable="False"/></DataTemplate></ItemsControl.ItemTemplate>
+                                            </ItemsControl>
+                                        </DockPanel>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </StackPanel>
+                    </Border>
+
+                    <Border Style="{StaticResource Card}" Margin="0,16,0,0">
+                        <StackPanel>
+                            <TextBlock Text="型を指定して入力を固定" Style="{StaticResource CardTitle}"/>
+                            <TextBlock Text="センサー値などを数値のまま書き込みます(下位バイトが先)" Style="{StaticResource Note}" Margin="0,0,0,10"/>
+                            <Grid>
+                                <Grid.ColumnDefinitions>
+                                    <ColumnDefinition Width="*"/><ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="80"/><ColumnDefinition Width="8"/>
+                                    <ColumnDefinition Width="110"/>
+                                </Grid.ColumnDefinitions>
+                                <StackPanel>
+                                    <TextBlock Text="型" Style="{StaticResource Note}"/>
+                                    <ComboBox x:Name="TypeBox" SelectedIndex="2" Height="32" VerticalContentAlignment="Center" AutomationProperties.Name="型" SelectionChanged="TypeChanged"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="2">
+                                    <TextBlock Text="先頭バイト" Style="{StaticResource Note}"/>
+                                    <ComboBox x:Name="OffsetBox" Height="32" VerticalContentAlignment="Center" AutomationProperties.Name="先頭バイト"/>
+                                </StackPanel>
+                                <StackPanel Grid.Column="4">
+                                    <TextBlock Text="値" Style="{StaticResource Note}"/>
+                                    <TextBox x:Name="ValueBox" Height="32" Padding="4,0" VerticalContentAlignment="Center" BorderBrush="#B8C2CC" AutomationProperties.Name="書き込む値" KeyDown="ValueKey"/>
+                                </StackPanel>
+                            </Grid>
+                            <Button Content="この値で固定" Style="{StaticResource Primary}" HorizontalAlignment="Right" Margin="0,12,0,0" Click="WriteClick"/>
+                        </StackPanel>
+                    </Border>
+                </StackPanel>
+            </Grid>
+        </ScrollViewer>
+            </TabItem>
+            <TabItem Header="EIP ステータス" Padding="18,6">
+                <ScrollViewer VerticalScrollBarVisibility="Auto">
+                    <local:StatusView x:Name="Status" Margin="0,12,0,0"/>
+                </ScrollViewer>
+            </TabItem>
+        </TabControl>
+    </DockPanel>
+</Window>

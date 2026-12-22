@@ -1,0 +1,10 @@
+.deps/
+build*/
+*.log
+bin/
+obj/
+__pycache__/
+.venv/
+build-virtual.exe
+build-w6300-frame.exe
+build-w6300-pio-program.exe

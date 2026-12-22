@@ -1,0 +1,13 @@
+description: RP2350 PIO SPI transport for the Zephyr W6300 driver
+compatible: "project,w6300-pio-spi"
+include: [spi-controller.yaml, pinctrl-device.yaml]
+properties:
+  clocks:
+    required: true
+  clock-gpios:
+    type: phandle-array
+    required: true
+  data-gpios:
+    type: phandle-array
+    required: true
+    description: QD0 through QD3, in order, on consecutive RP2350 GPIOs.
