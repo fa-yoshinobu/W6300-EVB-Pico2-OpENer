@@ -9,9 +9,7 @@ Arm GNU Toolchain を使う場合は、環境変数 `ZEPHYR_TOOLCHAIN_VARIANT=gn
 
 Ubuntu 24.04 の apt で入る GCC 13.2 ではビルドできません。Windows では WSL を使わず、Windows 版のツールで直接ビルドするほうが高速です。
 
-## ビルド
-
-リポジトリを置く親フォルダで実行します。Zephyr v4.5.1 と必要なモジュールも同じ場所に入ります。
+リポジトリを置く親フォルダで次を実行します。Zephyr v4.5.1 と必要なモジュールも同じ場所に入ります。
 
 ```sh
 python -m pip install west
@@ -19,14 +17,36 @@ git clone --recurse-submodules https://github.com/fa-yoshinobu/W6300-EVB-Pico2-O
 west init -l W6300-EVB-Pico2-OpENer
 west update
 python -m pip install -r zephyr/scripts/requirements-base.txt
-cd W6300-EVB-Pico2-OpENer
+```
+
+## ビルド
+
+リポジトリのルートにある BAT をダブルクリックします。
+
+| BAT | IP アドレス | できるファイル |
+|---|---|---|
+| `build.bat` | DHCP | `build/zephyr/zephyr.uf2` |
+| `build-static.bat` | 固定。実行時に入力 | `build-static/zephyr/zephyr.uf2` |
+
+固定 IP のサブネットマスクは 255.255.255.0、ゲートウェイは同じネットワークの `.1` です。変えるときは PowerShell で `build.ps1` を使います。
+
+```powershell
+.\build.ps1 -Address 192.168.250.100 -Mask 255.255.255.0 -Gateway 192.168.250.254
+```
+
+- BAT は `west` とコンパイラを PATH から探します。`D:\tools\env.ps1` があれば先に読み込みます。別のスクリプトで PATH を設定する場合は、その場所を環境変数 `OPENER_ENV` に入れてください。
+- Zephyr を別の場所に置いた場合は、環境変数 `ZEPHYR_BASE` を設定してください。
+
+BAT を使わない場合は、リポジトリのルートで次を実行します。
+
+```sh
 west build -b w6300_evb_pico2/rp2350a/m33_0
 ```
 
 ## 書き込み
 
 1. ボードの BOOTSEL を押しながら USB につなぎます。
-2. 表示されたドライブに `build/zephyr/zephyr.uf2` をコピーします。ボードは自動で再起動します。
+2. 表示されたドライブに、ビルドした `zephyr.uf2` をコピーします。ボードは自動で再起動します。
 3. USB の COM ポートが 2 つ現れます。1 つ目がログ、2 つ目が GUI 用です。
 
 正常に起動すると、ログに `IPv4 ready at <IP>` と `OpENer ready` が出ます。
@@ -35,11 +55,11 @@ Debug Probe を接続した場合は `west debug -r openocd` も使えます。
 
 ## 設定の変更
 
-上のビルドコマンドの後ろに追加します。設定ごとに `-d` で別のフォルダを指定してください。PowerShell では `-D...` をシングルクォートで囲みます。
+上の `west build` コマンドの後ろに追加します。設定ごとに `-d` で別のフォルダを指定してください。PowerShell では `-D...` をシングルクォートで囲みます。
 
 | 目的 | 追加する指定 |
 |---|---|
-| 固定 IP | `-d build-static -- -DEXTRA_CONF_FILE=config/static.conf` |
+| 固定 IP | `-d build-fixed -- -DEXTRA_CONF_FILE=config/static.conf` |
 | PIO Dual SPI | `-d build-dual -- -DEXTRA_CONF_FILE=config/dual.conf` |
 | PIO Quad SPI | `-d build-quad -- -DEXTRA_CONF_FILE=config/quad.conf` |
 | タイマ 1 ms (Quad と併用) | `-d build-quad-1ms -- "-DEXTRA_CONF_FILE=config/quad.conf;config/tick-1ms.conf"` |
@@ -50,7 +70,7 @@ Debug Probe を接続した場合は `west debug -r openocd` も使えます。
 
 ### 固定 IP のアドレス
 
-`config/static.conf` は [Kconfig](../Kconfig) の既定値 192.168.10.51/24 を使います。別のアドレスにするには、次の内容のファイルを作り、`-DEXTRA_CONF_FILE=<絶対パス>` で指定します。
+固定 IP だけなら `build-static.bat` が簡単です。ほかの設定と組み合わせる場合は設定ファイルを使います。`config/static.conf` は [Kconfig](../Kconfig) の既定値 192.168.10.51/24 を使います。別のアドレスにするには、次の内容のファイルを作り、`-DEXTRA_CONF_FILE=<絶対パス>` で指定します。
 
 ```ini
 CONFIG_ADAPTER_DHCP=n

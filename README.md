@@ -20,13 +20,9 @@ WIZnet W6300-EVB-Pico2 を EtherNet/IP™ アダプタ (PLC から見た I/O 機
 
 ## 始め方
 
-1. [ビルド手順](docs/build.md)に従ってファームウェアを作り、ボードに書き込みます。IP アドレスは既定で DHCP から取得します。固定にもできます。
+1. [ビルド手順](docs/build.md)の準備をして、`build.bat` をダブルクリックします。IP アドレスを固定する場合は `build-static.bat` を使います。できた `zephyr.uf2` をボードに[書き込みます](docs/build.md#書き込み)。
 2. ボードと PC を LAN でつなぎ、`ping <ボードの IP>` に応答することを確認します。IP アドレスは USB のログに出ます。
-3. このリポジトリのルートで GUI を起動します。ボードを USB でつなぐと自動で接続します。
-
-   ```sh
-   dotnet run --project gui
-   ```
+3. `build-gui.bat` をダブルクリックし、できた `gui/bin/Release/net10.0-windows/OpENerVirtualIO.exe` を起動します。ボードを USB でつなぐと自動で接続します。
 
 4. PLC がなくても、PC から周期通信を試せます。1 秒ごとに基板の LED が切り替わります。
 
@@ -67,6 +63,14 @@ I/O タブ (上の画像) では、入力値の変更と出力値の表示がで
 | `cmake/`、`dts/` | ビルド用の部品 |
 | `upstream/OpENer/` | EtherNet/IP スタック [OpENer](https://github.com/EIPStackGroup/OpENer) (変更なし) |
 | `notices/` | 使用しているソフトのライセンス |
+
+ルートにあるビルド用の BAT は次のとおりです。どれもボードには書き込みません。
+
+| BAT | 作るもの |
+|---|---|
+| `build.bat` | ファームウェア (DHCP) |
+| `build-static.bat` | ファームウェア (固定 IP。アドレスは実行時に入力) |
+| `build-gui.bat` | Windows の GUI |
 
 ルートの `prj.conf`、`app.overlay`、`Kconfig`、`west.yml` は Zephyr が読む設定です。
 

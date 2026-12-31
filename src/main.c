@@ -17,6 +17,7 @@
 #include "cipconnectionobject.h"
 #include "eip_status.h"
 #include "io_hal.h"
+#include "tcp_guard.h"
 
 LOG_MODULE_REGISTER(adapter, LOG_LEVEL_INF);
 static const struct device *const ethernet = DEVICE_DT_GET(DT_NODELABEL(ethernet));
@@ -153,7 +154,13 @@ int main(void) {
     application_online(online);
 
     for (;;) {
-        if (NetworkHandlerProcessCyclic() != kEipStatusOk) goto fail;
+        if (NetworkHandlerProcessCyclic() != kEipStatusOk) {
+            LOG_ERR("OpENer stopped, restarting");
+            io_set_status(MS_ERROR, NS_OFFLINE);
+            k_sleep(K_SECONDS(2));
+            sys_reboot(SYS_REBOOT_COLD);
+        }
+        tcp_guard_poll();
         eip_status_update();
         int64_t now = k_uptime_get();
         if (now >= report_at) {

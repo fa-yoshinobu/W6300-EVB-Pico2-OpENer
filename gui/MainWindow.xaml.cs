@@ -19,6 +19,8 @@ public partial class MainWindow : Window
     readonly DispatcherTimer watcher = new() { Interval = TimeSpan.FromSeconds(1) };
     string? lastSeen; // Connects once each time the board appears.
     string hexBefore = "";
+    bool connecting;
+    bool closed;
     Link? link;
 
     public MainWindow()
@@ -38,7 +40,7 @@ public partial class MainWindow : Window
         LoadPorts();
         watcher.Tick += (_, _) => Watch();
         Loaded += (_, _) => { Watch(); watcher.Start(); };
-        Closed += (_, _) => link?.Dispose();
+        Closed += (_, _) => { closed = true; link?.Dispose(); };
     }
 
     void Watch()
@@ -46,7 +48,7 @@ public partial class MainWindow : Window
         string? found = BoardPorts.Find();
         bool appeared = found != null && found != lastSeen;
         lastSeen = found;
-        if (link != null || !appeared) return;
+        if (link != null || connecting || !appeared) return;
         LoadPorts();
         Connect();
     }
@@ -67,16 +69,25 @@ public partial class MainWindow : Window
         else Disconnect("切断しました。固定した値はボードに残っています");
     }
 
-    void Connect()
+    // A silent port takes over a second to give up, so open it off the UI thread.
+    async void Connect()
     {
+        if (connecting) return;
         if (Ports.SelectedItem is not string name)
         {
             Message.Text = "COMポートを選んでください";
             return;
         }
+        connecting = true;
+        ConnectButton.IsEnabled = Ports.IsEnabled = false;
         try
         {
-            var opened = new Link(name);
+            var opened = await Task.Run(() => new Link(name));
+            if (closed)
+            {
+                opened.Dispose();
+                return;
+            }
             opened.Received += s => Post(opened, () => ShowState(s));
             opened.StatusReceived += s => Post(opened, () => Status.Show(s));
             opened.Failed += text => Post(opened, () =>
@@ -97,6 +108,12 @@ public partial class MainWindow : Window
         {
             Message.Text = "接続できません: " + e.Message;
             lastSeen = null; // The port may not be ready yet, so try again.
+        }
+        finally
+        {
+            connecting = false;
+            ConnectButton.IsEnabled = true;
+            Ports.IsEnabled = link == null;
         }
     }
 
@@ -152,11 +169,19 @@ public partial class MainWindow : Window
     void ModeClick(object sender, RoutedEventArgs e)
     {
         var row = Item<ByteRow>(sender);
-        if (row.Forced) link?.Release(row.Index, 1);
+        if (row.Forced)
+        {
+            link?.Release(row.Index, 1);
+            Message.Text = $"バイト {row.Index} を自動に戻しました";
+        }
         else Force(row, row.Value);
     }
 
-    void ReleaseAllClick(object sender, RoutedEventArgs e) => link?.Release(0, 16);
+    void ReleaseAllClick(object sender, RoutedEventArgs e)
+    {
+        link?.Release(0, 16);
+        Message.Text = "すべて自動に戻しました";
+    }
 
     void HexFocused(object sender, KeyboardFocusChangedEventArgs e)
     {

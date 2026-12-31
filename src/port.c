@@ -7,11 +7,17 @@
 #include "opener_api.h"
 #include "networkhandler.h"
 #include "opener_error.h"
+#include "tcp_guard.h"
 
 MilliSeconds GetMilliSeconds(void) { return (MilliSeconds)k_uptime_get(); }
 EipStatus NetworkHandlerInitializePlatform(void) { return kEipStatusOk; }
-void ShutdownSocketPlatform(int fd) { (void)shutdown(fd, SHUT_RDWR); }
-void CloseSocketPlatform(int fd) { (void)zsock_close(fd); }
+void ShutdownSocketPlatform(int fd) {
+    if (!tcp_guard_aborted(fd)) (void)shutdown(fd, SHUT_RDWR);
+}
+void CloseSocketPlatform(int fd) {
+    tcp_guard_closed(fd);
+    (void)zsock_close(fd);
+}
 int SetSocketToNonBlocking(int fd) { return fcntl(fd, F_SETFL, O_NONBLOCK); }
 
 int SetQosOnSocket(int fd, CipUsint dscp) {

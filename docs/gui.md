@@ -4,13 +4,11 @@ W6300-EVB-Pico2 と ESP32-P4-ETH で共通の Windows アプリです。USB で�
 
 ## 起動
 
-.NET 10 SDK を入れ、W6300-EVB-Pico2-OpENer のルートで実行します。
+1. [.NET 10 SDK](https://dotnet.microsoft.com/ja-jp/download/dotnet/10.0) を入れます。
+2. W6300-EVB-Pico2-OpENer のルートにある `build-gui.bat` をダブルクリックします。
+3. `gui/bin/Release/net10.0-windows/OpENerVirtualIO.exe` を起動します。
 
-```sh
-dotnet run --project gui
-```
-
-.NET 10 SDK のない PC で使うには、`dotnet build gui -c Release` を実行し、`gui/bin/Release/net10.0-windows` をフォルダごとコピーします。コピー先の PC には .NET 10 デスクトップランタイムが必要です。
+SDK のない PC で使うには、`net10.0-windows` をフォルダごとコピーします。コピー先の PC には .NET 10 デスクトップランタイムが必要です。
 
 | ボード | 接続のしかた |
 |---|---|
@@ -50,6 +48,8 @@ Input Only と Listen Only の「送信」は 0 になることがあります�
 「装置の状態」が「未設定 (0)」と出るのは正常です。OpENer がこの値を設定しないためです。
 
 ### イベント履歴
+
+![イベント履歴](images/gui-history.png)
 
 接続の開始と終了、エラーになった要求を表示します。ボードが覚えているのは直近 32 件です。接続できないときは、色の付いた行の「コード」と「意味」を見てください。
 

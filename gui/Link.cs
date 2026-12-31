@@ -51,6 +51,7 @@ sealed partial class Link : IDisposable
     {
         for (int attempt = 0; ; attempt++)
         {
+            port.DiscardInBuffer(); // A late reply to the previous command would answer this one.
             port.WriteLine(command);
             long deadline = Environment.TickCount64 + 700;
             try

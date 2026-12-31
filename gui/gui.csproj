@@ -7,6 +7,7 @@
     <ImplicitUsings>enable</ImplicitUsings>
     <Nullable>enable</Nullable>
     <AssemblyName>OpENerVirtualIO</AssemblyName>
+    <ApplicationIcon>OpENerVirtualIO.ico</ApplicationIcon>
   </PropertyGroup>
 
   <ItemGroup>

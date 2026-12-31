@@ -2,6 +2,46 @@
 
 新しい結果を先に載せています。手順は [testing.md](testing.md) を参照してください。
 
+## 実機確認 (2027-01-01)
+
+`build-static.bat` で作った固定 IP 版 (PIO Single、OpENer タイマ 10 ms) で確認しました。PC と直結しています。
+
+### 見つかった不具合と修正
+
+どれも修正前の版の実機で再現し、修正後に再発しないことを確認しました。
+
+| 修正前の動作 | 修正 |
+|---|---|
+| 21 本目の TCP 接続で OpENer が停止し、リセットするまで戻らない | 同時接続を 12 本に制限 |
+| 4 バイトだけ送って止まる相手がいると、周期通信も止まる | 20 ms で切断 |
+| 異常な相手が接続を閉じないと、新しい接続を受け付けない | RST で切断 |
+| 応答を読まない相手の後、ping と新しい接続に 17 秒以上応答しないことがある | 受信バッファを増やし、ドライバの待ち時間を短縮 |
+| PLC がタイムアウトで消えると、別の PLC が 0x0106 で拒否され続ける | タイムアウトした接続をすぐに解放 |
+| 致命的エラーで停止したままになる | 自動で再起動 (約 6 秒で ping に応答) |
+
+### 修正後の結果
+
+`tests/robustness.py` は全項目に合格しました。各項目の間、RPI 10 ms の周期通信を続けています。
+
+| 項目 | I/O の最長の空き |
+|---|---:|
+| 異常な接続なし | 13 ms |
+| セッションを登録しない接続 30 本 | 21 ms |
+| セッション 30 本 | 18 ms |
+| 4 バイトで止まる | 26 ms |
+| 応答を読まない | 66 ms |
+| 接続直後の RST 40 回 | 28 ms |
+| 不正な要求 | 21 ms |
+
+| 項目 | 結果 |
+|---|---|
+| 周期通信、RPI 10 ms | 12 秒を 2 回。欠落 0、中央値 10.3 ms、最大 13.2 ms |
+| 10 分の連続運転 | I/O タイムアウト 0 回。GUI 用の要求は 1,460 回すべてに応答 (最長 29 ms)。libc ヒープは空き 26,508 B のまま変化なし |
+| 3 種類の同時接続と GUI | Owner、Input Only、Listen Only の表示、入力の固定と解除、切断と再接続を確認 |
+| PC 上のテスト | EDS、仮想 I/O、SPI フレーム、PIO、Explicit、周期 (10 ms / 1 ms) に合格 |
+
+10 分の連続運転では、欠落数と間隔を集計していません。DHCP、ケーブルの抜き差し、PLC との接続はこの版では未確認です。
+
 ## 実機確認 (2026-12-22)
 
 W6300-EVB-Pico2 と PC を直結し、固定 IP、OpENer タイマ 10 ms で確認しました。修正版 GPIO SPI は、Zephyr v4.5.1 の `spi_bitbang.c` に排他制御を加えた試験用ビルドです。この変更はリポジトリに含みません。GPIO SPI (診断機能付き)・修正版・PIO Single の 3 構成には、試験用の診断コードを加えました。
@@ -70,31 +110,6 @@ Zephyr v4.5.1、Arm GNU 14.3.1、Cortex-M33 hard-float。下記の UF2 を生成
 | DHCP、GPIO SPI | 392,192 B | `e3b84f7971d36b2a7a18ca0a006875a0896e529325640052cb1ad0762ba0ffc1` |
 | 固定 IP、PIO Single SPI、2 MHz 設定 | 410,624 B | `59f6c4b2da6f2ed3ab993e34ba253cc6a034434072660258dd3beb485db50b66` |
 
-## PC 単体で再現
-
-Python と .NET 10 に加え、Windows の MinGW-w64 GCC を使用します。リポジトリのルートで以下を実行します。
-
-```powershell
-python -m pip install -r pc/requirements.txt
-python tests/check_eds.py
-gcc -std=c11 -Isrc tests/virtual.c src/virtual_io.c -o build-virtual.exe
-./build-virtual.exe
-./tests/host.ps1
-./build-host/adapter.exe
-```
-
-別のターミナルでクライアントを順に動かします。EEIP.NET の試験は、新しいホストプロセスから始めると再現しやすくなります。
-
-```powershell
-dotnet run --project pc -- 127.0.0.2 4 owner
-python pc/explicit.py 127.0.0.2 --write
-python tests/cyclic.py
-```
-
-Python の周期試験は PC 内の各 IP を明示的に分けます。最初の接続だけ TCP を維持して UDP を停止し、タイムアウト後に新しい TCP セッションを確立します。ホスト側の ready timeout と ready connected を確認します。停止はホスト側の Ctrl+C で行います。
-
-PC 試験で使うのは OpENer の MinGW ポートです。Zephyr のネットワークドライバや RP2350 の周辺機器は実機で確認します。公式 EEIP NuGet は .NET Framework 用のため .NET 10 ビルドで NU1701 が表示されます。
-
 ## PIO Single／Dual／Quad
 
 Zephyr v4.5.1、Arm GNU 14.3.1、SCLK はいずれも 2 MHz 設定です。各モードの Kconfig 選択、UF2 ブロックの連番、Flash 開始アドレスと family ID を照合しました。picotool は 3 ファイルとも RP2350 ARM Secure と認識しました。
@@ -107,35 +122,10 @@ Zephyr v4.5.1、Arm GNU 14.3.1、SCLK はいずれも 2 MHz 設定です。各�
 
 PC では、Single／Dual／Quad の読み書きで命令とダミーの長さ、CS の継続、各段階で故障を模擬したときの CS 解除を検証しました。PIO 命令生成のテストでは、実際に使用する Pico SDK のエンコーダを呼び、出力・入力のビット幅、分岐先、サンプリングと SCLK のエッジ順を照合しました。
 
-Windows の MinGW-w64 で再現する場合は、`$pio` に west ワークスペース内の Pico SDK ヘッダのパスを設定します。
-
-```powershell
-$pio = "../modules/hal/rpi_pico/src/rp2_common/hardware_pio/include"
-gcc -std=c11 -Wall -Wextra -Werror -Isrc tests/w6300_frame.c src/w6300_frame.c -o build-w6300-frame.exe
-./build-w6300-frame.exe
-gcc -std=c11 -Wall -Wextra -Werror -Isrc -Itests/host-sdk "-I$pio" tests/w6300_pio_program.c -o build-w6300-pio-program.exe
-./build-w6300-pio-program.exe
-```
-
 既定の GPIO SPI・DHCP 版も再ビルドし、初版 UF2 と SHA-256 が一致しました。
 
-PIO の実波形、W6300 の CIDR 読み出し、リンク・通信と長時間運転は未確認です。
 
 ## 10 ms／1 ms の周期試験
-
-MinGW-w64、CMake、pycomm3 を準備し、リポジトリのルートから実行します。試験スクリプトが対応する PC アダプタを起動し、ローカル UDP ソケットで測定します。先に起動したホスト試験用アダプタがある場合は停止してください。
-
-```powershell
-python -m pip install -r pc/requirements.txt
-./tests/host.ps1 -TickMs 10
-./tests/host.ps1 -TickMs 1
-python tests/rpi.py --tick-ms 10 --rpi-ms 1
-python tests/rpi.py --tick-ms 1 --rpi-ms 1 --seconds 10
-```
-
-同じ 1 ms の RPI を要求して、実際の UDP 送信間隔が選択したタイマ設定に従うことを確認します。Forward Open の応答にある周期、Assembly の折り返し、シーケンス番号、受信間隔を検証します。Windows 上のループバック測定であり、実機の周期や最大ジッターは未確認です。
-
-### 切り替えの検証結果
 
 Zephyr v4.5.1・PIO Quadで両設定をビルドし、コンパイラが生成ヘッダを上流の設定より先に読むことと、生成 EDS の最小 RPI が 10 ms／1 ms と一致することを確認しました。
 

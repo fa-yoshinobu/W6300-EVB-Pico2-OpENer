@@ -2,6 +2,7 @@
 #include "cipethernetlink.h"
 #include "ciptcpipinterface.h"
 #include "cipconnectionobject.h"
+#include "cipioconnection.h"
 #include "appcontype.h"
 #include "devicedata.h"
 #include "io_hal.h"
@@ -29,7 +30,20 @@ void application_online(bool connected) {
     io_set_status(MS_READY, online ? network : NS_OFFLINE);
 }
 
+// OpENer keeps a timed-out connection for the scanner that opened it. Without this,
+// no other scanner could become the owner until the board restarts.
+static void release_timed_out(void) {
+    for (DoublyLinkedListNode *node = connection_list.first, *next; node; node = next) {
+        next = node->next;
+        CipConnectionObject *c = node->data;
+        if (ConnectionObjectIsTypeIOConnection(c) && ConnectionObjectGetState(c) == kConnectionObjectStateTimedOut) {
+            CloseCommunicationChannelsAndRemoveFromActiveConnectionsList(c);
+        }
+    }
+}
+
 void HandleApplication(void) {
+    release_timed_out();
     if (network != NS_IDLE) return;
     // Close callbacks run before the connection is removed from the list.
     for (DoublyLinkedListNode *node = connection_list.first; node; node = node->next) {

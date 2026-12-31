@@ -16,9 +16,9 @@ def service(code, request):
     return reply.value
 
 
-def cycle(serial, close, input_only=False):
+def cycle(serial, close, input_only=False, originator=1234567):
     path = bytes([0x20, 4, 0x24, 151, 0x2c, 152 if input_only else 150, 0x2c, 100])
-    origin = struct.pack("<HHI", serial, 65535, 1234567)
+    origin = struct.pack("<HHI", serial, 65535, originator)
     payload = (struct.pack("<BBII", 10, 14, 0, 0x11223300 + serial) + origin +
                struct.pack("<B3xIHIHBB", 3, 20000, 0x4002 if input_only else 0x400e, 20000, 0x4012, 1, 4) + path)
     out_id, in_id = struct.unpack_from("<II", service(0x54, payload))
@@ -63,6 +63,6 @@ with socket.socket(type=socket.SOCK_DGRAM) as udp:
         cycle(1, False)
         time.sleep(2)  # Leave TCP open and stop UDP long enough for the watchdog.
     with CIPDriver(target) as driver:
-        cycle(2, True)
+        cycle(2, True, originator=7654321)  # Another scanner takes over.
         cycle(3, True)
         cycle(4, True, input_only=True)

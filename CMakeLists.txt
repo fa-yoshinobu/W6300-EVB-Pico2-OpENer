@@ -25,7 +25,7 @@ opener_configure_eds("${CMAKE_CURRENT_SOURCE_DIR}/eds/W6300-Virtual-IO.eds"
 set(W6300_IO_BACKEND "src/virtual_io.c;src/io_platform.c;src/usb_io.c" CACHE STRING "Sources implementing io_hal.h")
 file(GLOB opener_sources CONFIGURE_DEPENDS
     "${OPENER}/cip/*.c" "${OPENER}/enet_encap/*.c" "${OPENER}/utils/*.c")
-target_sources(app PRIVATE src/main.c src/port.c src/application.c src/usb_device.c src/eip_status.c
+target_sources(app PRIVATE src/main.c src/port.c src/application.c src/usb_device.c src/eip_status.c src/tcp_guard.c
     ${W6300_IO_BACKEND} ${opener_sources}
     ${OPENER}/ports/generic_networkhandler.c ${OPENER}/ports/socket_timer.c)
 target_include_directories(app PRIVATE "${OPENER_CONFIG_DIR}" src ${OPENER} ${OPENER}/cip
@@ -34,7 +34,8 @@ target_include_directories(app PRIVATE "${OPENER_CONFIG_DIR}" src ${OPENER} ${OP
 target_compile_definitions(app PRIVATE RESTRICT=restrict PC_OPENER_ETHERNET_BUFFER_SIZE=2048
     OPENER_CONSUMED_DATA_HAS_RUN_IDLE_HEADER)
 set_source_files_properties("${OPENER}/ports/generic_networkhandler.c" PROPERTIES
-    COMPILE_OPTIONS "-include;${CMAKE_CURRENT_SOURCE_DIR}/src/zephyr_socket_compat.h")
+    COMPILE_DEFINITIONS TCP_GUARD_WRAP
+    COMPILE_OPTIONS "-include;${CMAKE_CURRENT_SOURCE_DIR}/src/zephyr_socket_compat.h;-include;${CMAKE_CURRENT_SOURCE_DIR}/src/tcp_guard.h")
 
 zephyr_ld_options(-Wl,--wrap=NotifyMessageRouter -Wl,--wrap=CheckIoConnectionEvent -Wl,--wrap=RunIdleChanged)
 

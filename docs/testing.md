@@ -47,6 +47,16 @@ Wireshark の表示フィルタは `arp || icmp || igmp || tcp.port == 44818 || 
 python pc/multicast.py <PC の IP>
 ```
 
+### 異常な接続への耐性
+
+周期通信を続けながら、異常な接続を順に行います。Python だけで動きます。PLC は外してください。
+
+```sh
+python tests/robustness.py <ボードの IP> <PC の IP>
+```
+
+すべて `OK` になり、最後に `PASS` と出ることを確認します。約 1 分かかります。
+
 ## ボードなしで行うテスト
 
 MinGW-w64 の GCC、CMake、Python を使います。
@@ -69,4 +79,32 @@ python pc/explicit.py 127.0.0.2 --write
 python tests/cyclic.py
 ```
 
-PIO SPI とタイマ切り替えのテスト方法は[記録](test-results.md)にあります。
+- 周期試験は、最初の接続の UDP だけを止めてタイムアウトさせ、別の機器として新しいセッションで接続します。アダプタの表示に `ready timeout` と `ready connected` が出ることも確認してください。
+- 同じ PC で `dotnet run --project pc -- 127.0.0.2 4 owner` を続けて実行すると、受信が 0 回になることがあります。
+- 温度は 25.0 ℃の固定値です。Zephyr のドライバと RP2350 の周辺機器は、実機で確認します。
+
+### PIO SPI
+
+`$pio` に west ワークスペース内の Pico SDK ヘッダのパスを設定します。
+
+```powershell
+$pio = "../modules/hal/rpi_pico/src/rp2_common/hardware_pio/include"
+gcc -std=c11 -Wall -Wextra -Werror -Isrc tests/w6300_frame.c src/w6300_frame.c -o build-w6300-frame.exe
+./build-w6300-frame.exe
+gcc -std=c11 -Wall -Wextra -Werror -Isrc -Itests/host-sdk "-I$pio" tests/w6300_pio_program.c -o build-w6300-pio-program.exe
+./build-w6300-pio-program.exe
+```
+
+### タイマ 10 ms / 1 ms
+
+MinGW-w64、CMake、pycomm3 を準備し、リポジトリのルートから実行します。試験スクリプトが対応する PC アダプタを起動し、ローカル UDP ソケットで測定します。先に起動したホスト試験用アダプタがある場合は停止してください。
+
+```powershell
+python -m pip install -r pc/requirements.txt
+./tests/host.ps1 -TickMs 10
+./tests/host.ps1 -TickMs 1
+python tests/rpi.py --tick-ms 10 --rpi-ms 1
+python tests/rpi.py --tick-ms 1 --rpi-ms 1 --seconds 10
+```
+
+同じ 1 ms の RPI を要求して、実際の UDP 送信間隔が選択したタイマ設定に従うことを確認します。Forward Open の応答にある周期、Assembly の折り返し、シーケンス番号、受信間隔を検証します。Windows 上のループバック測定であり、実機の周期や最大ジッターは未確認です。
