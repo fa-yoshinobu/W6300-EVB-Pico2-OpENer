@@ -2,6 +2,7 @@
 #include "cipethernetlink.h"
 #include "ciptcpipinterface.h"
 #include "cipconnectionobject.h"
+#include "cipidentity.h"
 #include "cipioconnection.h"
 #include "appcontype.h"
 #include "devicedata.h"
@@ -42,8 +43,25 @@ static void release_timed_out(void) {
     }
 }
 
+// OpENer sets the extended device status (Identity attribute 5) only when output data
+// arrives, so it would report RUN for ever after the last connection has gone.
+static void update_identity_status(void) {
+    bool connected = false;
+    for (DoublyLinkedListNode *node = connection_list.first; node; node = node->next) {
+        CipConnectionObject *c = node->data;
+        if (!ConnectionObjectIsTypeIOConnection(c) ||
+            ConnectionObjectGetState(c) != kConnectionObjectStateEstablished) continue;
+        if (c->consumed_path.instance_id == OUTPUT_ID) return; // The owner's data sets RUN or IDLE.
+        connected = true;
+    }
+    CipIdentityExtendedStatus status = network == NS_TIMEOUT ? kStatusAtLeastOneFaultedIoConnection
+        : connected ? kAtLeastOneIoConnectionEstablishedAllInIdleMode : kNoIoConnectionsEstablished;
+    if (g_identity.ext_status != status) CipIdentitySetExtendedDeviceStatus(status);
+}
+
 void HandleApplication(void) {
     release_timed_out();
+    update_identity_status();
     if (network != NS_IDLE) return;
     // Close callbacks run before the connection is removed from the list.
     for (DoublyLinkedListNode *node = connection_list.first; node; node = node->next) {

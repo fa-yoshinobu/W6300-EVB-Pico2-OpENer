@@ -57,6 +57,16 @@ python tests/robustness.py <ボードの IP> <PC の IP>
 
 すべて `OK` になり、最後に `PASS` と出ることを確認します。約 1 分かかります。
 
+### 機器の状態の表示
+
+接続、RUN、IDLE、終了、タイムアウトに合わせて、Identity の状態が変わることを確認します。PLC は外してください。
+
+```sh
+python tests/identity_status.py <ボードの IP> <PC の IP>
+```
+
+すべて `OK` になり、最後に `PASS` と出ることを確認します。約 5 秒かかります。同じ PC で動かしたアダプタに対しては、2 本目の接続を開くところで失敗します。
+
 ## ボードなしで行うテスト
 
 MinGW-w64 の GCC、CMake、Python を使います。
