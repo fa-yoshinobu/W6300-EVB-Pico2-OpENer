@@ -1,0 +1,3 @@
+name: w6300_pio
+build:
+  cmake: zephyr

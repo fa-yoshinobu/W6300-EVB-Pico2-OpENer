@@ -6,6 +6,8 @@ if(NOT W6300_GPIO_SPI AND NOT DEFINED DTC_OVERLAY_FILE)
     set(DTC_OVERLAY_FILE
         "${CMAKE_CURRENT_SOURCE_DIR}/app.overlay;${CMAKE_CURRENT_SOURCE_DIR}/config/pio.overlay")
 endif()
+list(APPEND EXTRA_ZEPHYR_MODULES "${CMAKE_CURRENT_SOURCE_DIR}")
+include(cmake/xip.cmake)
 find_package(Zephyr REQUIRED HINTS $ENV{ZEPHYR_BASE})
 project(w6300_opener)
 
@@ -39,4 +41,8 @@ set_source_files_properties("${OPENER}/ports/generic_networkhandler.c" PROPERTIE
 
 zephyr_ld_options(-Wl,--wrap=NotifyMessageRouter -Wl,--wrap=CheckIoConnectionEvent -Wl,--wrap=RunIdleChanged)
 
-target_sources_ifdef(CONFIG_W6300_PIO app PRIVATE src/w6300_pio.c src/w6300_frame.c)
+# Zephyr supplies -O2 via the interface target. Source flags follow it.
+if(CONFIG_SPEED_OPTIMIZATIONS AND CMAKE_C_COMPILER_ID STREQUAL "GNU")
+    get_target_property(speed_sources app SOURCES)
+    set_property(SOURCE ${speed_sources} APPEND PROPERTY COMPILE_OPTIONS -O3)
+endif()

@@ -87,4 +87,6 @@ CONFIG_ADAPTER_GATEWAY="192.168.250.1"
 
 W6300 とマイコンの間の通信方式です。クロックは [config/pio.overlay](../config/pio.overlay) の `spi-max-frequency` で変えられます。実機で確認したのは Single だけです。
 
+PIO 構成では、[ボード用モジュール](../zephyr/CMakeLists.txt) が `w6300_pio.c` と `w6300_frame.c` を Zephyr の SPI ライブラリに登録します。`CONFIG_SPI=y` は W6300 の Ethernet ドライバーに必要です。`project,w6300-pio-spi` の接頭辞は[アプリ内の登録ファイル](../dts/bindings/vendor-prefixes.txt)で定義します。Zephyr 本体への追加設定は不要です。
+
 **GPIO SPI は使わないでください。** TCP 接続を繰り返すとボード全体が停止します。Zephyr v4.5.1 の `spi_bitbang` ドライバに排他制御がなく、送信と受信の転送が競合するためと見ています。比較用に `config/spi-250k.overlay` と `config/spi-1m.overlay` を残しています。`-DW6300_GPIO_SPI=ON` と `-DEXTRA_DTC_OVERLAY_FILE=config/spi-1m.overlay` を一緒に指定します。
